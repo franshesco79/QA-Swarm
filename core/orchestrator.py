@@ -163,7 +163,7 @@ def export_to_sarif(
                     "driver": {
                         "name": "QA-Swarm",
                         "version": "1.0.0",
-                        "informationUri": "https://github.com/meta-hackathon/qa-swarm",
+                        "informationUri": "https://github.com/franshesco79/QA-Swarm",
                         "rules": rules,
                     }
                 },

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qa-swarm"
+version = "1.0.0"
+description = "Autonomous closed-loop visual QA and self-healing engine powered by multimodal vision, Playwright MCP, and OASIS SARIF v2.1.0."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Franshesco Ordóñez", email = "franshescoa10@gmail.com" },
+]
+keywords = ["qa", "playwright", "sarif", "streamlit", "pydantic", "visual-testing", "mcp"]
+dependencies = [
+  "streamlit",
+  "pydantic>=2.0",
+  "pillow",
+  "requests",
+  "playwright",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "python-dotenv"]
+
+[project.scripts]
+qa-swarm = "core.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/franshesco79/QA-Swarm"
+Repository = "https://github.com/franshesco79/QA-Swarm"
+Issues = "https://github.com/franshesco79/QA-Swarm/issues"
+
+[tool.setuptools.packages.find]
+include = ["core*", "app*"]

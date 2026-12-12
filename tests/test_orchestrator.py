@@ -203,3 +203,39 @@ def test_run_full_audit_accepts_long_inline_source_string():
     )
     assert isinstance(report, QAAuditReport)
     assert len(report.defects) >= 1
+
+
+def test_cli_json_output_and_sarif_info_uri(tmp_path):
+    """
+    Validates --json CLI output produces valid JSON metadata and exported SARIF
+    uses the project's canonical repository URI.
+    """
+    sarif_out = tmp_path / "cli_json.sarif"
+    res = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "core.cli",
+            "--ui",
+            str(SAMPLE_UI),
+            "--code",
+            str(BROKEN_COMPONENT),
+            "--sarif",
+            str(sarif_out),
+            "--mock",
+            "--allow-blocked",
+            "--json",
+        ],
+        cwd=str(PROJECT_ROOT),
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0, f"CLI --json failed: {res.stderr}"
+    data = json.loads(res.stdout)
+    assert data["verdict"] in ("BLOCK_DEPLOYMENT", "REQUIRES_REVIEW", "READY_FOR_PRODUCTION")
+    assert data["defects_count"] >= 1
+    assert os.path.exists(data["sarif_path"])
+
+    with open(sarif_out, "r", encoding="utf-8") as f:
+        sarif = json.load(f)
+    assert sarif["runs"][0]["tool"]["driver"]["informationUri"] == "https://github.com/franshesco79/QA-Swarm"

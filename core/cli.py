@@ -5,8 +5,11 @@ health scoring, and SARIF export.
 """
 
 import argparse
+import json
 import sys
 from typing import List, Optional
+
+__version__ = "1.0.0"
 
 from core.orchestrator import export_to_sarif, run_full_audit
 from core.schemas import QAAuditReport
@@ -125,6 +128,18 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         default=False,
         help="Exit with 0 even if verdict is BLOCK_DEPLOYMENT (for CI inspection)",
     )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        dest="json_output",
+        default=False,
+        help="Emit machine-readable JSON audit summary to stdout",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
     return parser.parse_args(argv)
 
 
@@ -135,7 +150,8 @@ def main(argv: Optional[List[str]] = None) -> None:
     # Resolve target UI screenshot: if --url provided, capture live page via Playwright
     if args.url:
         from core.browser import capture_url_screenshot
-        print(f"[QA-Swarm CLI] Capturing live URL with Playwright Chromium: {args.url}")
+        if not args.json_output:
+            print(f"[QA-Swarm CLI] Capturing live URL with Playwright Chromium: {args.url}")
         target_ui = capture_url_screenshot(args.url, output_path="test_samples/live_capture.png")
     else:
         target_ui = args.ui
@@ -151,7 +167,19 @@ def main(argv: Optional[List[str]] = None) -> None:
     sarif_path = export_to_sarif(report, args.sarif)
 
     # Print summary
-    print(format_summary(report, sarif_path))
+    if args.json_output:
+        payload = {
+            "health_score": report.health_score,
+            "verdict": report.verdict,
+            "defects_count": len(report.defects),
+            "root_causes_count": len(report.root_causes),
+            "patches_count": len(report.patches),
+            "chaos_vectors_count": len(report.chaos_suite),
+            "sarif_path": sarif_path,
+        }
+        print(json.dumps(payload, indent=2))
+    else:
+        print(format_summary(report, sarif_path))
 
     # Exit code based on verdict
     if report.verdict == "BLOCK_DEPLOYMENT" and not args.allow_blocked:

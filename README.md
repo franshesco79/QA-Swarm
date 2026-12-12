@@ -5,7 +5,8 @@
 [![Playwright MCP](https://img.shields.io/badge/Playwright-Live%20Browser%20MCP-2EAD33.svg?logo=playwright&logoColor=white)](https://playwright.dev/)
 [![Pydantic v2](https://img.shields.io/badge/Pydantic-v2.14-E92063.svg?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
 [![OASIS SARIF v2.1.0](https://img.shields.io/badge/OASIS%20SARIF-v2.1.0%20Gate-4361ee.svg?logo=github)](https://sarifweb.azurewebsites.net/)
-[![GitHub Actions CI](https://img.shields.io/badge/GitHub%20Actions-CI%2FCD%20Automated-2088FF.svg?logo=githubactions&logoColor=white)](.github/workflows/qa-swarm.yml)
+[![CI](https://github.com/franshesco79/QA-Swarm/actions/workflows/ci.yml/badge.svg)](https://github.com/franshesco79/QA-Swarm/actions/workflows/ci.yml)
+[![Native Audit](https://github.com/franshesco79/QA-Swarm/actions/workflows/qa-swarm.yml/badge.svg)](https://github.com/franshesco79/QA-Swarm/actions/workflows/qa-swarm.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 ---
@@ -195,6 +196,8 @@ python -m core.cli --url https://example.com --code test_samples/broken_componen
 | `--mock` | boolean | `True` | Enables deterministic evaluation without remote network calls |
 | `--no-mock` | flag | — | Disables mock mode and engages live Meta AI endpoints |
 | `--allow-blocked` | flag | `False` | Forces exit code `0` even if verdict is `BLOCK_DEPLOYMENT` |
+| `--json` | flag | `False` | Emits machine-readable JSON audit summary to stdout |
+| `--version` | flag | — | Prints CLI version and exits |
 
 ### Workflow C: GitHub Actions Integration
 QA-Swarm includes a turnkey GitHub Actions workflow at [`.github/workflows/qa-swarm.yml`](.github/workflows/qa-swarm.yml):
@@ -220,12 +223,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           playwright install --with-deps chromium
+      - name: Run Test Suite
+        run: python -m pytest tests/ -v
       - name: Execute Headless QA-Swarm Audit
         run: |
           USE_MOCK=true python -m core.cli --ui test_samples/sample_ui.png --code test_samples/broken_component.py --output test_samples/qa_audit.sarif --allow-blocked
       - name: Upload SARIF to GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('test_samples/qa_audit.sarif') != ''
         with:
           sarif_file: test_samples/qa_audit.sarif
 ```
@@ -251,28 +256,13 @@ The foundational **Spatial-to-Code** engine in QA-Swarm is platform-agnostic, de
 
 ## 🧪 Comprehensive Test Suite
 
-QA-Swarm maintains 100% test pass rate across 43 unit, integration, contract, and UI smoke tests:
+QA-Swarm includes unit, integration, contract, Playwright browser, and Streamlit UI smoke tests across 11 test modules:
 
 ```bash
-pytest tests/ -v
+python -m pytest tests/ -v
 ```
 
-```text
-============================= test session starts =============================
-tests/test_analyzer.py (4 passed)
-tests/test_app.py (2 passed)
-tests/test_browser.py (4 passed)
-tests/test_chaos.py (4 passed)
-tests/test_contracts.py (3 passed)
-tests/test_correlator.py (3 passed)
-tests/test_generator.py (4 passed)
-tests/test_orchestrator.py (4 passed)
-tests/test_schemas.py (8 passed)
-tests/test_ui_smoke.py (4 passed)
-tests/test_vision.py (3 passed)
-
-============================= 43 passed in 12.42s =============================
-```
+You can also install QA-Swarm as an editable package (`pip install -e ".[dev]"`) and invoke `qa-swarm --help`. See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and PR guidelines.
 
 ---
 
