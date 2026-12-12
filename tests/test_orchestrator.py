@@ -186,3 +186,20 @@ def test_cli_execution():
 
     assert res_block.returncode == 1
     assert "BLOCK_DEPLOYMENT" in res_block.stdout
+
+
+def test_run_full_audit_accepts_long_inline_source_string():
+    """
+    Validates that passing a long multi-line inline code string (>300 chars)
+    does not raise OSError (ENAMETOOLONG) during file path resolution.
+    """
+    long_code = "\n".join(
+        [f'style_rule_{i} = "width: 120px;"' for i in range(25)]
+    )
+    report = run_full_audit(
+        image_path=str(SAMPLE_UI),
+        code_path_or_str=long_code,
+        mock=True,
+    )
+    assert isinstance(report, QAAuditReport)
+    assert len(report.defects) >= 1

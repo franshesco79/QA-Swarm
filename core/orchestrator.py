@@ -195,8 +195,16 @@ def run_full_audit(
     7. Validation into a unified QAAuditReport
     """
     # 1. Resolve source code and filename
-    code_path = Path(code_path_or_str)
-    if code_path.exists() and code_path.is_file():
+    # Guard against multi-line or oversized code strings raising OSError (ENAMETOOLONG) on Linux stat()
+    is_file_path = False
+    if "\n" not in code_path_or_str and "\r" not in code_path_or_str:
+        try:
+            code_path = Path(code_path_or_str)
+            is_file_path = code_path.exists() and code_path.is_file()
+        except OSError:
+            is_file_path = False
+
+    if is_file_path:
         file_name = code_path.name
         with open(code_path, "r", encoding="utf-8") as f:
             source_code = f.read()
